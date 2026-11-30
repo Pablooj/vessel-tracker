@@ -1,6 +1,6 @@
 # vessel-tracker
 
-Python prototype for live AIS vessel positions over an OpenStreetMap coastline. The renderer produces an 800×400 high-contrast image for an e-ink display, suitable for conversion to a 1-bit image.
+Python prototype for live AIS vessel positions over an OpenStreetMap coastline. The renderer produces an 800×480 high-contrast image for an e-ink display, suitable for conversion to a 1-bit image.
 
 OpenAIS itself is a self-hosted PostGIS pipeline. This prototype talks to the same *kind* of open AIS feed without standing up Docker:
 
@@ -50,7 +50,7 @@ OSM coastline ways (`natural=coastline`) are cached under `.cache/coastline` and
 
 ## Publish a live-updating webpage
 
-The GitHub Actions workflow in `.github/workflows/publish-vessel-map.yml` renders a fresh map every 15 minutes and deploys it to GitHub Pages. The page at `site/index.html` displays the latest image and update time, and refreshes the image in the browser once per minute.
+The GitHub Actions workflow in `.github/workflows/publish-vessel-map.yml` renders a fresh map every 15 minutes and deploys it to GitHub Pages. The page at `site/index.html` displays only the 800×480 map, with the latest update time overlaid in its top-left corner, and refreshes the image in the browser once per minute.
 
 To publish it:
 
