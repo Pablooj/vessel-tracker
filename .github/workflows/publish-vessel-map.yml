@@ -71,7 +71,6 @@ jobs:
         run: |
           mkdir -p site
           python -m vessel_tracker --save site/preview.png
-          date -u +"%Y-%m-%dT%H:%M:%SZ" > site/updated.txt
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

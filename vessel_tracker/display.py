@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from datetime import datetime, timezone
 from typing import List, Set
 
 import matplotlib.pyplot as plt
@@ -95,6 +96,17 @@ def run_display(
         color="black",
         va="bottom",
     )
+    updated = ax.text(
+        0.01,
+        0.99,
+        "",
+        transform=ax.transAxes,
+        fontsize=8,
+        color="black",
+        va="top",
+        bbox={"boxstyle": "round,pad=0.3", "fc": "white", "ec": "0.45", "lw": 0.45, "alpha": 0.9},
+        zorder=5,
+    )
     fig.canvas.draw()
     land_shading = _land_shading(
         coastline,
@@ -118,6 +130,9 @@ def run_display(
     vessel_labels = []
 
     def update(_frame: int):
+        updated.set_text(
+            f"Last updated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}"
+        )
         vessels = store.snapshot(settings.stale_seconds)
         visible = [
             (v.lon, v.lat, v)
@@ -204,7 +219,7 @@ def run_display(
             else:
                 label.remove()
         status.set_text(f"{len(visible)} vessels · {len(vessel_labels)} labels")
-        return (status, *vessel_labels)
+        return (status, updated, *vessel_labels)
 
     if save_path:
         update(0)

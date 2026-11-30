@@ -50,7 +50,7 @@ OSM coastline ways (`natural=coastline`) are cached under `.cache/coastline` and
 
 ## Publish a live-updating webpage
 
-The GitHub Actions workflow in `.github/workflows/publish-vessel-map.yml` renders a fresh map every 15 minutes and deploys it to GitHub Pages. The page at `site/index.html` displays only the 800×480 map, with the latest update time overlaid in its top-left corner, and refreshes the image in the browser once per minute.
+The GitHub Actions workflow in `.github/workflows/publish-vessel-map.yml` renders a fresh map every 15 minutes and deploys it to GitHub Pages. The 800×480 map includes its latest update time in the top-left corner, and the page at `site/index.html` refreshes the image in the browser once per minute.
 
 To publish it:
 

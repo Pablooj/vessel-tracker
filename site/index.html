@@ -17,19 +17,6 @@
         max-width: 800px;
       }
 
-      #updated {
-        position: absolute;
-        top: 0.5rem;
-        left: 0.5rem;
-        margin: 0;
-        padding: 0.35rem 0.5rem;
-        border: 1px solid #777;
-        border-radius: 0.25rem;
-        background: rgb(255 255 255 / 90%);
-        color: #202124;
-        font: 0.8rem system-ui, sans-serif;
-      }
-
       img {
         display: block;
         width: 100%;
@@ -40,29 +27,13 @@
   <body>
     <main aria-label="Vessel tracker map">
       <img id="map" src="preview.png" alt="Latest vessel tracker map">
-      <p id="updated" aria-live="polite">Loading latest update time…</p>
     </main>
     <script>
       const map = document.getElementById("map");
-      const updated = document.getElementById("updated");
 
       async function refreshMap() {
         const cacheBuster = Date.now();
         map.src = `preview.png?t=${cacheBuster}`;
-
-        try {
-          const response = await fetch(`updated.txt?t=${cacheBuster}`, {
-            cache: "no-store",
-          });
-          if (!response.ok) {
-            throw new Error(`Update timestamp request failed: ${response.status}`);
-          }
-          const timestamp = (await response.text()).trim();
-          updated.textContent = `Last updated: ${new Date(timestamp).toLocaleString()}`;
-        } catch (error) {
-          updated.textContent = "Update time unavailable; retrying shortly.";
-          console.error(error);
-        }
       }
 
       refreshMap();
