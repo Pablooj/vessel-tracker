@@ -2,41 +2,56 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import numpy as np
 from PIL import Image
 
-from vessel_tracker.display import _save_eink_png
+from vessel_tracker.config import load_settings
+from vessel_tracker.display import run_display
+from vessel_tracker.vessels import Vessel, VesselStore
 
 
-class SaveEinkPngTests(unittest.TestCase):
-    def test_saves_four_shades_as_two_bit_png_without_dithering(self):
-        source = Image.fromarray(
-            np.array([[0, 42, 43, 127, 128, 212, 213, 255]], dtype=np.uint8),
-            mode="L",
+class PillowDisplayTests(unittest.TestCase):
+    def test_saves_800_by_480_eight_bit_grayscale_png_with_trmnl_tones(self):
+        settings = load_settings()
+        bbox = settings.bbox
+        west = bbox.min_lon + (bbox.max_lon - bbox.min_lon) * 0.2
+        east = bbox.min_lon + (bbox.max_lon - bbox.min_lon) * 0.8
+        south = bbox.min_lat + (bbox.max_lat - bbox.min_lat) * 0.2
+        north = bbox.min_lat + (bbox.max_lat - bbox.min_lat) * 0.8
+        coastline = [[
+            (west, south),
+            (east, south),
+            (east, north),
+            (west, north),
+            (west, south),
+        ]]
+        store = VesselStore()
+        store.upsert(
+            Vessel(
+                mmsi=123456789,
+                lat=(bbox.min_lat + bbox.max_lat) / 2,
+                lon=(bbox.min_lon + bbox.max_lon) / 2,
+                heading=90,
+                sog=8.5,
+                name="Test vessel",
+                ship_type="70",
+                destination="ESVGO",
+            )
         )
+
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "map.png"
-            _save_eink_png(source, str(path))
+            run_display(settings, store, coastline, save_path=str(path))
 
             contents = path.read_bytes()
-            with Image.open(path) as result:
-                pixels = list(result.convert("RGB").getdata())
+            with Image.open(path) as image:
+                self.assertEqual(image.mode, "L")
+                self.assertEqual(image.size, (800, 480))
+                tones = {tone for _, tone in image.getcolors(256)}
 
-        self.assertEqual(contents[24], 2)
-        self.assertEqual(contents[25], 3)
-        self.assertEqual(
-            pixels,
-            [
-                (0, 0, 0),
-                (0, 0, 0),
-                (85, 85, 85),
-                (85, 85, 85),
-                (170, 170, 170),
-                (170, 170, 170),
-                (255, 255, 255),
-                (255, 255, 255),
-            ],
-        )
+        self.assertEqual(contents[24], 8)
+        self.assertEqual(contents[25], 0)
+        self.assertLess(len(contents), 2 * 1024 * 1024)
+        self.assertEqual(tones, {0, 85, 170, 255})
 
 
 if __name__ == "__main__":

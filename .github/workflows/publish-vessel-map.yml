@@ -64,8 +64,6 @@ jobs:
           PY
 
       - name: Render vessel map
-        env:
-          MPLBACKEND: Agg
         run: |
           mkdir -p site
           python -m vessel_tracker --save site/preview.png

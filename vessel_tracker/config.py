@@ -51,7 +51,6 @@ class Settings:
     user_agent: str
     width: int
     height: int
-    dpi: int
     eink: bool
     refresh_ms: int
     stale_seconds: int
@@ -77,6 +76,8 @@ def load_settings(path: Path | None = None) -> Settings:
         raise ValueError("map.width_km must be greater than zero")
     if display_width <= 0 or display_height <= 0:
         raise ValueError("display.width and display.height must be greater than zero")
+    if (display_width, display_height) != (800, 480):
+        raise ValueError("display.width and display.height must be 800 and 480")
     if not 0 <= anchor_x_fraction <= 1:
         raise ValueError("map.anchor_x_fraction must be between 0 and 1")
     if not -90 < center_lat < 90:
@@ -110,7 +111,6 @@ def load_settings(path: Path | None = None) -> Settings:
         user_agent=mp["user_agent"],
         width=display_width,
         height=display_height,
-        dpi=int(disp["dpi"]),
         eink=bool(disp["eink"]),
         refresh_ms=int(disp["refresh_ms"]),
         stale_seconds=int(disp["stale_seconds"]),

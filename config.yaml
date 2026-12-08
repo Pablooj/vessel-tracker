@@ -20,7 +20,6 @@ display:
   # E-ink display resolution.
   width: 800
   height: 480
-  dpi: 100
   eink: true
   refresh_ms: 2000
   stale_seconds: 36000

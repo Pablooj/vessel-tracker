@@ -45,12 +45,12 @@ Edit `config.yaml`:
 - Vessel callouts show the vessel name in bold, followed by type, speed, and destination; recognized AIS port codes are expanded to city names, with unrecognized destinations shown as received
 - Callouts use two distance tiers: labels in dense clusters are automatically split between the closer tier and a farther tier, with most labels kept closer. Placement avoids overlaps and strongly prefers label boxes that sit over the largest mainland land area rather than islands or water.
 - `ais.source` — `openwaters` or `kystverket`
-- `display.eink` — save PNGs as 2-bit indexed grayscale using the TRMNL palette without dithering: land gray-30 (`#555555`), sea white (`#FFFFFF`), ships and text black (`#000000`), and label backgrounds gray-55 (`#AAAAAA`)
+- `display.eink` — render an 800×480, 8-bit grayscale PNG with the TRMNL tones: land gray-55 (`#AAAAAA`), sea white (`#FFFFFF`), ships and general text black (`#000000`), and label backgrounds gray-30 (`#555555`). Label text is white for contrast. Pillow draws crisp, non-antialiased text and saves an optimized PNG; SenseCraft handles final quantization.
 OSM coastline ways (`natural=coastline`) are cached under `.cache/coastline` and used to render the land shading. The current map extent's coastline snapshot is bundled under `assets/coastline` so scheduled renders can still work when Overpass is unavailable. Attribution: © OpenStreetMap contributors.
 
 ## Publish a live-updating webpage
 
-The GitHub Actions workflow in `.github/workflows/publish-vessel-map.yml` renders the map and deploys it to GitHub Pages. Its schedule is managed by [cron-job.org](https://cron-job.org/), which starts the workflow through GitHub's API. The 800×480 map includes its latest update time in the top-left corner, and the page at `site/index.html` refreshes the image in the browser once per minute.
+The GitHub Actions workflow in `.github/workflows/publish-vessel-map.yml` renders the map and deploys it to GitHub Pages over HTTPS. Its schedule is managed by [cron-job.org](https://cron-job.org/), which starts the workflow through GitHub's API. The 800×480 map includes its latest update time in the top-left corner, and the page at `site/index.html` refreshes the image in the browser once per minute.
 
 To publish it:
 
