@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import math
 from datetime import datetime, timezone
+from io import BytesIO
 from typing import List, Set
 
 import matplotlib.pyplot as plt
 import numpy as np
+from PIL import Image
 from matplotlib.animation import FuncAnimation
 from matplotlib.markers import MarkerStyle
 from matplotlib.offsetbox import AnnotationBbox, TextArea, VPacker
@@ -61,6 +63,9 @@ TOOLTIP_LAYOUT_ANGLE_STEP = 15
 LAND_PREFERENCE_PENALTY = 500
 DIRECTION_PREFERENCE_WEIGHT = 45
 STATIC_SPEED_THRESHOLD_KNOTS = 0.5
+EINK_SHADES = (0, 77, 140, 255)
+EINK_PALETTE = [channel for shade in EINK_SHADES for channel in (shade, shade, shade)]
+EINK_PALETTE.extend([0] * (768 - len(EINK_PALETTE)))
 
 
 def run_display(
@@ -113,6 +118,7 @@ def run_display(
         bbox,
         max(1, round(ax.bbox.width)),
         max(1, round(ax.bbox.height)),
+        land_shade=EINK_SHADES[2] if settings.eink else 230,
     )
     mainland = _largest_land_component(land_shading < 255)
     ax.imshow(
@@ -223,11 +229,26 @@ def run_display(
 
     if save_path:
         update(0)
-        fig.savefig(save_path, dpi=settings.dpi, facecolor="white")
+        if settings.eink:
+            with BytesIO() as image_buffer:
+                fig.savefig(image_buffer, format="png", dpi=settings.dpi, facecolor="white")
+                image_buffer.seek(0)
+                with Image.open(image_buffer) as rendered:
+                    _save_eink_png(rendered, save_path)
+        else:
+            fig.savefig(save_path, dpi=settings.dpi, facecolor="white")
         plt.close(fig)
         return
     FuncAnimation(fig, update, interval=settings.refresh_ms, blit=False, cache_frame_data=False)
     plt.show()
+
+
+def _save_eink_png(image: Image.Image, save_path: str) -> None:
+    grayscale = np.asarray(image.convert("L"))
+    shade_indices = np.digitize(grayscale, (38.5, 108.5, 197.5)).astype(np.uint8)
+    indexed = Image.fromarray(shade_indices, mode="P")
+    indexed.putpalette(EINK_PALETTE)
+    indexed.save(save_path, format="png", bits=2)
 
 
 def _matches_vessel_types(ship_type: str | None, selected_types: List[str]) -> bool:
@@ -524,7 +545,13 @@ def _largest_land_component(land: np.ndarray) -> np.ndarray:
     return largest_component
 
 
-def _land_shading(coastline: Coastline, bbox: BBox, width: int, height: int) -> np.ndarray:
+def _land_shading(
+    coastline: Coastline,
+    bbox: BBox,
+    width: int,
+    height: int,
+    land_shade: int = 230,
+) -> np.ndarray:
     """Rasterize OSM's land-left coastline convention into light-grey land and white water."""
     segments = [
         (x1, y1, x2, y2)
@@ -576,7 +603,7 @@ def _land_shading(coastline: Coastline, bbox: BBox, width: int, height: int) -> 
                 land[row] = land[nearest]
 
     image = np.full((height, width), 255, dtype=np.uint8)
-    image[land] = 230
+    image[land] = land_shade
     return image
 
 
