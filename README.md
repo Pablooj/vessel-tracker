@@ -50,13 +50,19 @@ OSM coastline ways (`natural=coastline`) are cached under `.cache/coastline` and
 
 ## Publish a live-updating webpage
 
-The GitHub Actions workflow in `.github/workflows/publish-vessel-map.yml` renders a fresh map every five minutes, offset from the top of the hour, and deploys it to GitHub Pages. The 800×480 map includes its latest update time in the top-left corner, and the page at `site/index.html` refreshes the image in the browser once per minute.
+The GitHub Actions workflow in `.github/workflows/publish-vessel-map.yml` renders the map and deploys it to GitHub Pages. Its schedule is managed by [cron-job.org](https://cron-job.org/), which starts the workflow through GitHub's API. The 800×480 map includes its latest update time in the top-left corner, and the page at `site/index.html` refreshes the image in the browser once per minute.
 
 To publish it:
 
 1. Push this project to a GitHub repository. Do not commit `.venv`, `.cache`, or credentials.
 2. In the repository settings, open **Pages** and set the build and deployment source to **GitHub Actions**.
-3. Open the **Actions** tab and run **Publish vessel map** once with **Run workflow**.
-4. Open **Settings → Pages** to find the published webpage URL.
+3. Create a fine-grained personal access token for this repository with **Actions: Read and write** permission. Configure it as a private/secret header value in cron-job.org; do not put it in the request URL or body.
+4. Create a cron-job.org job with the desired schedule and configure this request:
+   - **URL:** `https://api.github.com/repos/OWNER/REPO/actions/workflows/publish-vessel-map.yml/dispatches` (replace `OWNER/REPO` with the GitHub repository)
+   - **Method:** `POST`
+   - **Headers:** `Accept: application/vnd.github+json`, `Authorization: Bearer YOUR_TOKEN`, and `Content-Type: application/json`
+   - **Body:** `{"ref":"main"}`
+5. To test it, trigger the cron-job.org job once and confirm **Publish vessel map** starts in the repository's **Actions** tab. You can also start it there with **Run workflow**.
+6. Open **Settings → Pages** to find the published webpage URL.
 
-The workflow caches coastline data between runs and requests the public Open Waters AIS snapshot; no API secrets are configured or required. GitHub scheduled workflows are approximate and may start later than their scheduled time.
+The workflow caches coastline data between runs and requests the public Open Waters AIS snapshot; no AIS API secrets are required. The GitHub token is only needed by cron-job.org to dispatch the workflow.
