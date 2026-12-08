@@ -63,7 +63,9 @@ TOOLTIP_LAYOUT_ANGLE_STEP = 15
 LAND_PREFERENCE_PENALTY = 500
 DIRECTION_PREFERENCE_WEIGHT = 45
 STATIC_SPEED_THRESHOLD_KNOTS = 0.5
-EINK_SHADES = (0, 77, 140, 255)
+EINK_SHADES = (0, 0x55, 0xAA, 255)
+EINK_WHITE = "#FFFFFF"
+EINK_GRAY_55 = "#AAAAAA"
 EINK_PALETTE = [channel for shade in EINK_SHADES for channel in (shade, shade, shade)]
 EINK_PALETTE.extend([0] * (768 - len(EINK_PALETTE)))
 
@@ -78,8 +80,8 @@ def run_display(
     fig_w = settings.width / settings.dpi
     fig_h = settings.height / settings.dpi
     fig, ax = plt.subplots(figsize=(fig_w, fig_h), dpi=settings.dpi)
-    fig.patch.set_facecolor("white")
-    ax.set_facecolor("white")
+    fig.patch.set_facecolor(EINK_WHITE)
+    ax.set_facecolor(EINK_WHITE)
     ax.set_position((0, 0, 1, 1))
     for line in coastline:
         xs = [p[0] for p in line]
@@ -92,6 +94,7 @@ def run_display(
     ax.set_xticks([])
     ax.set_yticks([])
     ax.set_axis_off()
+    label_background = EINK_GRAY_55 if settings.eink else "white"
     status = ax.text(
         0.01,
         0.02,
@@ -109,7 +112,13 @@ def run_display(
         fontsize=8,
         color="black",
         va="top",
-        bbox={"boxstyle": "round,pad=0.3", "fc": "white", "ec": "0.45", "lw": 0.45, "alpha": 0.9},
+        bbox={
+            "boxstyle": "round,pad=0.3",
+            "fc": label_background,
+            "ec": "0.45",
+            "lw": 0.45,
+            "alpha": 1.0 if settings.eink else 0.9,
+        },
         zorder=5,
     )
     fig.canvas.draw()
@@ -118,7 +127,7 @@ def run_display(
         bbox,
         max(1, round(ax.bbox.width)),
         max(1, round(ax.bbox.height)),
-        land_shade=EINK_SHADES[2] if settings.eink else 230,
+        land_shade=EINK_SHADES[1] if settings.eink else 230,
     )
     mainland = _largest_land_component(land_shading < 255)
     ax.imshow(
@@ -187,7 +196,12 @@ def run_display(
                 boxcoords="offset points",
                 box_alignment=(0.5, 0.5),
                 frameon=True,
-                bboxprops={"boxstyle": "round,pad=0.3", "fc": "white", "ec": "0.45", "lw": 0.45},
+                bboxprops={
+                    "boxstyle": "round,pad=0.3",
+                    "fc": label_background,
+                    "ec": "0.45",
+                    "lw": 0.45,
+                },
                 arrowprops={"arrowstyle": "-", "color": "black", "lw": 0.55},
                 zorder=4,
             )
@@ -231,12 +245,12 @@ def run_display(
         update(0)
         if settings.eink:
             with BytesIO() as image_buffer:
-                fig.savefig(image_buffer, format="png", dpi=settings.dpi, facecolor="white")
+                fig.savefig(image_buffer, format="png", dpi=settings.dpi, facecolor=EINK_WHITE)
                 image_buffer.seek(0)
                 with Image.open(image_buffer) as rendered:
                     _save_eink_png(rendered, save_path)
         else:
-            fig.savefig(save_path, dpi=settings.dpi, facecolor="white")
+            fig.savefig(save_path, dpi=settings.dpi, facecolor=EINK_WHITE)
         plt.close(fig)
         return
     FuncAnimation(fig, update, interval=settings.refresh_ms, blit=False, cache_frame_data=False)
@@ -245,7 +259,7 @@ def run_display(
 
 def _save_eink_png(image: Image.Image, save_path: str) -> None:
     grayscale = np.asarray(image.convert("L"))
-    shade_indices = np.digitize(grayscale, (38.5, 108.5, 197.5)).astype(np.uint8)
+    shade_indices = np.digitize(grayscale, (42.5, 127.5, 212.5)).astype(np.uint8)
     indexed = Image.fromarray(shade_indices, mode="P")
     indexed.putpalette(EINK_PALETTE)
     indexed.save(save_path, format="png", bits=2)
