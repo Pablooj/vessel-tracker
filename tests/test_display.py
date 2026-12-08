@@ -10,7 +10,7 @@ from vessel_tracker.vessels import Vessel, VesselStore
 
 
 class PillowDisplayTests(unittest.TestCase):
-    def test_saves_800_by_480_eight_bit_grayscale_png_with_trmnl_tones(self):
+    def test_saves_800_by_480_eight_bit_grayscale_png_without_palette_quantization(self):
         settings = load_settings()
         bbox = settings.bbox
         west = bbox.min_lon + (bbox.max_lon - bbox.min_lon) * 0.2
@@ -51,7 +51,9 @@ class PillowDisplayTests(unittest.TestCase):
         self.assertEqual(contents[24], 8)
         self.assertEqual(contents[25], 0)
         self.assertLess(len(contents), 2 * 1024 * 1024)
-        self.assertEqual(tones, {0, 85, 170, 255})
+        self.assertIn(230, tones)
+        self.assertIn(255, tones)
+        self.assertGreater(len(tones - {0, 230, 255}), 0)
 
 
 if __name__ == "__main__":

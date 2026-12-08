@@ -16,8 +16,7 @@ from vessel_tracker.osm_map import Coastline
 from vessel_tracker.vessels import Vessel, VesselStore
 
 BLACK = 0
-GRAY_30 = 85
-GRAY_55 = 170
+LAND_GRAY = 230
 WHITE = 255
 SHIP_LENGTH = 8
 STATIC_SPEED_THRESHOLD_KNOTS = 0.5
@@ -87,9 +86,7 @@ def run_display(
 def render_frame(settings: Settings, store: VesselStore, coastline: Coastline) -> Image.Image:
     image = Image.new("L", (settings.width, settings.height), WHITE)
     draw = ImageDraw.Draw(image)
-    draw.fontmode = "1"
-    land_shade = GRAY_55
-    mainland = _draw_land(image, coastline, settings.bbox, land_shade)
+    mainland = _draw_land(image, coastline, settings.bbox, LAND_GRAY)
     _draw_coastline(draw, coastline, settings.bbox, settings.width, settings.height)
 
     fonts = _load_fonts()
@@ -174,8 +171,8 @@ def render_frame(settings: Settings, store: VesselStore, coastline: Coastline) -
         if placement is not None:
             placed.append((tooltips[index], placement[0], placement[1]))
 
-    label_background = GRAY_30 if settings.eink else WHITE
-    label_text = WHITE if settings.eink else BLACK
+    label_background = WHITE
+    label_text = BLACK
     for _, _, leader in placed:
         draw.line(leader, fill=BLACK, width=1)
     for tooltip, rectangle, _ in placed:
